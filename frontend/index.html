@@ -28,12 +28,19 @@
                 <span class="wallet__label">Billetera Piloto:</span>
                 <span class="wallet__amount" id="wallet-balance">$1.000 CR</span>
             </div>
-            <!-- Botón del Carrito con Accesibilidad y BEM -->
-            <button id="btn-open-cart" class="header__cart-btn cart-toggle" type="button" aria-label="Abrir carrito de compras" aria-haspopup="dialog">
-                <span class="cart-toggle__icon" aria-hidden="true">🛒</span>
-                <span class="cart-toggle__label">Carrito</span>
-                <span class="cart-toggle__badge" id="cart-badge" aria-label="0 componentes en el carrito">0</span>
-            </button>
+            <div class="header__actions">
+                <button id="btn-open-chatarreria" class="header__scrap-btn chatarreria-toggle" type="button"
+                    aria-label="Abrir gestión de chatarrería y stock" aria-haspopup="dialog">
+                    <span class="chatarreria-toggle__icon" aria-hidden="true">🔩</span>
+                    <span class="chatarreria-toggle__label">Panel Chatarrería</span>
+                </button>
+                <!-- Botón del Carrito con Accesibilidad y BEM -->
+                <button id="btn-open-cart" class="header__cart-btn cart-toggle" type="button" aria-label="Abrir carrito de compras" aria-haspopup="dialog">
+                    <span class="cart-toggle__icon" aria-hidden="true">🛒</span>
+                    <span class="cart-toggle__label">Carrito</span>
+                    <span class="cart-toggle__badge" id="cart-badge" aria-label="0 componentes en el carrito">0</span>
+                </button>
+            </div>
         </div>
     </header>
 
@@ -166,6 +173,127 @@
                     <button id="btn-checkout" class="cart-modal__btn-checkout" type="button">Confirmar Compra</button>
                 </div>
             </footer>
+        </div>
+    </dialog>
+
+    <!-- ==========================================================================
+         MODAL DE GESTIÓN CHATARRERÍA, STOCK Y EMBARGOS (APIs 07 y 08)
+         ========================================================================== -->
+    <dialog id="chatarreria-modal" class="cart-modal chatarreria-modal" aria-labelledby="chatarreria-title">
+        <div class="cart-modal__content">
+            <header class="cart-modal__header chatarreria-modal__header">
+                <h2 id="chatarreria-title" class="cart-modal__title chatarreria-modal__title">🔩 Panel Chatarrería &amp; Stock</h2>
+                <button id="btn-close-chatarreria" class="cart-modal__btn-close" type="button" aria-label="Cerrar panel de chatarrería">&times;</button>
+            </header>
+
+            <!-- Sub-pestañas del panel -->
+            <nav class="scrap-tabs" role="tablist" aria-label="Operaciones de Chatarrería e Inventario">
+                <button id="scrap-tab-stock" class="scrap-tabs__btn scrap-tabs__btn--active" type="button" role="tab" aria-selected="true" aria-controls="scrap-panel-stock">
+                    📦 Reabastecer Stock (API 07)
+                </button>
+                <button id="scrap-tab-embargo" class="scrap-tabs__btn" type="button" role="tab" aria-selected="false" aria-controls="scrap-panel-embargo">
+                    ⚠️ Simular Embargo M4 (API 08)
+                </button>
+            </nav>
+
+            <section class="cart-modal__body chatarreria-modal__body">
+                <!-- Panel 1: Reabastecer Inventario (API 07) -->
+                <div id="scrap-panel-stock" class="scrap-panel" role="tabpanel" aria-labelledby="scrap-tab-stock">
+                    <form id="form-restock" class="scrap-form">
+                        <div class="filters__group">
+                            <label class="filters__label" for="restock-sku">Producto / SKU a reabastecer:</label>
+                            <select id="restock-sku" class="filters__select" required>
+                                <option value="">Cargando inventario...</option>
+                            </select>
+                        </div>
+
+                        <div class="filters__group">
+                            <label class="filters__label" for="restock-units">Unidades nuevas a añadir:</label>
+                            <input id="restock-units" class="filters__input" type="number" min="1" step="1" value="5" required />
+                        </div>
+
+                        <button id="btn-submit-restock" class="scrap-form__btn scrap-form__btn--primary" type="submit">
+                            Actualizar Inventario
+                        </button>
+                        <p id="restock-message" class="coupon__message" aria-live="polite"></p>
+                    </form>
+                </div>
+
+                <!-- Panel 2: Webhook Embargo Arena M4 (API 08) -->
+                <div id="scrap-panel-embargo" class="scrap-panel" role="tabpanel" aria-labelledby="scrap-tab-embargo" hidden>
+                    <form id="form-embargo" class="scrap-form">
+                        <div class="scrap-form__top-actions">
+                            <span class="scrap-form__hint">Simula el evento asíncrono enviado desde Arena M4 (&lt;25% HP).</span>
+                            <button id="btn-preset-embargo" class="scrap-form__btn-preset" type="button">
+                                🎲 Cargar Preset
+                            </button>
+                        </div>
+
+                        <div class="scrap-form__grid">
+                            <div class="filters__group">
+                                <label class="filters__label" for="embargo-robot-id">Robot ID (Ex-Dueño):</label>
+                                <input id="embargo-robot-id" class="filters__input" type="text" placeholder="Ej: Titan-Prime-07" required />
+                            </div>
+                            <div class="filters__group">
+                                <label class="filters__label" for="embargo-item-type">Tipo de Pieza:</label>
+                                <select id="embargo-item-type" class="filters__select" required>
+                                    <option value="arma">Arma</option>
+                                    <option value="chasis">Chasis</option>
+                                    <option value="escudo">Escudo</option>
+                                    <option value="motor">Motor</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="filters__group">
+                            <label class="filters__label" for="embargo-item-name">Nombre Comercial de la Pieza:</label>
+                            <input id="embargo-item-name" class="filters__input" type="text" placeholder="Ej: Cañón Railgun Averiado" required />
+                        </div>
+
+                        <div class="scrap-form__grid scrap-form__grid--four">
+                            <div class="filters__group">
+                                <label class="filters__label" for="embargo-hp">HP Actual:</label>
+                                <input id="embargo-hp" class="filters__input" type="number" min="0" max="100" required />
+                            </div>
+                            <div class="filters__group">
+                                <label class="filters__label" for="embargo-fuerza">Fuerza:</label>
+                                <input id="embargo-fuerza" class="filters__input" type="number" min="0" max="200" required />
+                            </div>
+                            <div class="filters__group">
+                                <label class="filters__label" for="embargo-defensa">Defensa:</label>
+                                <input id="embargo-defensa" class="filters__input" type="number" min="0" max="200" required />
+                            </div>
+                            <div class="filters__group">
+                                <label class="filters__label" for="embargo-precio">Precio Lista:</label>
+                                <input id="embargo-precio" class="filters__input" type="number" min="1" required />
+                            </div>
+                        </div>
+
+                        <div class="filters__group">
+                            <label class="filters__label" for="embargo-imagen">URL de Imagen:</label>
+                            <input id="embargo-imagen" class="filters__input" type="url" required />
+                        </div>
+
+                        <div class="filters__group">
+                            <label class="filters__label" for="embargo-descripcion">Historial / Descripción:</label>
+                            <textarea id="embargo-descripcion" class="filters__input scrap-form__textarea" rows="2"></textarea>
+                        </div>
+
+                        <button id="btn-submit-embargo" class="scrap-form__btn scrap-form__btn--warning" type="submit">
+                            Simular Webhook de Embargo
+                        </button>
+                        <p id="embargo-message" class="coupon__message" aria-live="polite"></p>
+                    </form>
+                </div>
+
+                <!-- Bitácora de operaciones de chatarrería -->
+                <div class="scrap-log">
+                    <h3 class="scrap-log__heading">Bitácora de Operaciones (Sesión)</h3>
+                    <ul id="chatarreria-log-list" class="scrap-log__list">
+                        <!-- Inyectado dinámicamente por ChatarreriaView -->
+                    </ul>
+                </div>
+            </section>
         </div>
     </dialog>
 

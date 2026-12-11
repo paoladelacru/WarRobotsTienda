@@ -1,10 +1,12 @@
 import { ApiService, FiltrosFrontend, ProductoFrontend } from '../shared/api.service';
 import { CatalogoView } from './catalogo.view';
 import { CarritoController } from '../carrito/carrito.controller';
+import { ChatarreriaController } from '../chatarreria/chatarreria.controller';
 
 class CatalogoApp {
     private view: CatalogoView;
     private carrito: CarritoController;
+    private chatarreria: ChatarreriaController;
     private filtrosActuales: FiltrosFrontend = {
         es_chatarra: false,
         tipo: '',
@@ -24,6 +26,13 @@ class CatalogoApp {
     constructor() {
         this.view = new CatalogoView();
         this.carrito = new CarritoController();
+        this.chatarreria = new ChatarreriaController(async (cambiarAChatarra) => {
+            if (cambiarAChatarra && !this.filtrosActuales.es_chatarra) {
+                this.cambiarPestana(true);
+                return;
+            }
+            await this.cargarCatalogo();
+        });
 
         // Captura segura de controles
         this.tabFabrica = document.getElementById('tab-fabrica') as HTMLButtonElement;
