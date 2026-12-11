@@ -119,6 +119,49 @@ export class ApiService {
         }
         return data as RespuestaCompra;
     }
+
+    /**
+     * API 07: Reabastecimiento administrativo de inventario en el backend
+     */
+    public static async reabastecerStock(sku: string, unidadesNuevas: number): Promise<RespuestaReabastecerStock> {
+        const response = await fetch(`${this.BASE_URL}/stock/actualizar`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                sku: sku,
+                unidades_nuevas: unidadesNuevas
+            })
+        });
+
+        const data = await response.json();
+        if (!response.ok) {
+            throw new Error(data.error || 'Error al reabastecer inventario');
+        }
+        return data as RespuestaReabastecerStock;
+    }
+
+    /**
+     * API 08: Webhook receptor de avisos de embargo desde la Arena (M4)
+     */
+    public static async enviarWebhookEmbargo(
+        robotId: string,
+        piezasEmbargadas: PiezaEmbargadaPayload[]
+    ): Promise<RespuestaWebhookEmbargo> {
+        const response = await fetch(`${this.BASE_URL}/eventos/embargo`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                robot_id: robotId,
+                piezas_embargadas: piezasEmbargadas
+            })
+        });
+
+        const data = await response.json();
+        if (!response.ok) {
+            throw new Error(data.error || 'Error al procesar aviso de embargo');
+        }
+        return data as RespuestaWebhookEmbargo;
+    }
 }
 
 export interface RespuestaCupon {
@@ -133,4 +176,24 @@ export interface RespuestaCompra {
     estado: string;
     saldo?: number;
     origen?: string;
+}
+
+export interface RespuestaReabastecerStock {
+    sku: string;
+    nuevo_stock: number;
+}
+
+export interface PiezaEmbargadaPayload {
+    nombre_item: string;
+    tipo: 'chasis' | 'arma' | 'escudo' | 'motor';
+    fuerza_bono: number;
+    defensa_bono: number;
+    durabilidad_actual: number;
+    precio_lista: number;
+    imagen_url: string;
+    descripcion?: string;
+}
+
+export interface RespuestaWebhookEmbargo {
+    recibido: boolean;
 }

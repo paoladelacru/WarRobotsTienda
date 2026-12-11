@@ -84,7 +84,7 @@ export class CatalogoView {
       </div>
 
       <div class="card__body">
-        <span class="card__sku">${producto.sku} &bull; ${producto.tipo.toUpperCase()}</span>
+        <span class="card__sku">${producto.sku} &bull; ${producto.tipo.toUpperCase()} &bull; Stock: ${producto.stock_disponible}</span>
         <h3 class="card__title">${producto.nombre_item}</h3>
         ${producto.nombre_robot ? `<p class="card__robot-name">🤖 Ex-Robot: ${producto.nombre_robot}</p>` : ''}
         <p class="card__desc">${producto.descripcion || 'Sin descripción técnica disponible.'}</p>
@@ -112,8 +112,8 @@ export class CatalogoView {
           ${producto.es_chatarra ? `<span class="card__price-old">$${producto.precio_lista} CR</span>` : ''}
           <span class="card__price-current">$${producto.precio_final} CR</span>
         </div>
-        <button class="card__btn-buy" type="button" aria-label="Comprar ${producto.nombre_item}">
-          Adquirir
+        <button class="card__btn-buy" type="button" aria-label="Comprar ${producto.nombre_item}" ${producto.stock_disponible <= 0 ? 'disabled' : ''}>
+          ${producto.stock_disponible <= 0 ? 'Agotado' : 'Adquirir'}
         </button>
       </div>
     `;
