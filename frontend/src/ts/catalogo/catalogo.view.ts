@@ -6,13 +6,22 @@ export class CatalogoView {
     private headingElement: HTMLElement;
 
     constructor() {
-        // Tipado estricto del DOM
+        // Tipado estricto del DOM (Tema 3)
         this.gridContainer = document.getElementById('catalog-container') as HTMLElement;
         this.countElement = document.getElementById('catalog-count') as HTMLElement;
         this.headingElement = document.getElementById('catalog-heading') as HTMLElement;
 
         if (!this.gridContainer || !this.countElement || !this.headingElement) {
             throw new Error('No se encontraron elementos requeridos en el DOM');
+        }
+    }
+
+    /**
+     * Limpia de forma segura todos los nodos hijos sin usar innerHTML
+     */
+    private limpiarContenedor(contenedor: HTMLElement): void {
+        while (contenedor.firstChild) {
+            contenedor.removeChild(contenedor.firstChild);
         }
     }
 
@@ -28,28 +37,36 @@ export class CatalogoView {
     }
 
     /**
-     * Renderiza el estado de carga
+     * Renderiza el estado de carga de forma segura (sin innerHTML)
      */
     public mostrarCargando(): void {
-        this.gridContainer.innerHTML = `
-      <div class="catalog__empty">
-        <p>⚡ Sincronizando catálogo con el microservicio WAR-BOTS...</p>
-      </div>
-    `;
+        this.limpiarContenedor(this.gridContainer);
+
+        const emptyDiv = document.createElement('div');
+        emptyDiv.classList.add('catalog__empty');
+
+        const p = document.createElement('p');
+        p.textContent = '⚡ Sincronizando catálogo con el microservicio WAR-BOTS...';
+
+        emptyDiv.appendChild(p);
+        this.gridContainer.appendChild(emptyDiv);
     }
 
     /**
-     * Renderiza la lista de tarjetas BEM
+     * Renderiza la lista de tarjetas BEM de forma segura (sin innerHTML)
      */
     public renderizarProductos(productos: ProductoFrontend[], onComprar: (producto: ProductoFrontend) => void): void {
-        this.gridContainer.innerHTML = '';
+        this.limpiarContenedor(this.gridContainer);
 
         if (productos.length === 0) {
-            this.gridContainer.innerHTML = `
-        <div class="catalog__empty">
-          <p>⚠️ No se encontraron piezas que coincidan con los filtros aplicados.</p>
-        </div>
-      `;
+            const emptyDiv = document.createElement('div');
+            emptyDiv.classList.add('catalog__empty');
+
+            const p = document.createElement('p');
+            p.textContent = '⚠️ No se encontraron piezas que coincidan con los filtros aplicados.';
+
+            emptyDiv.appendChild(p);
+            this.gridContainer.appendChild(emptyDiv);
             return;
         }
 
@@ -60,67 +77,149 @@ export class CatalogoView {
     }
 
     /**
-     * Construye una tarjeta HTML con metodología BEM
+     * Construye una tarjeta HTML5 semántica con metodología BEM y manipulación segura del DOM (sin innerHTML)
      */
     private crearTarjeta(producto: ProductoFrontend, onComprar: (p: ProductoFrontend) => void): HTMLElement {
         const article = document.createElement('article');
-        article.className = `card ${producto.es_chatarra ? 'card--chatarra' : ''}`;
+        article.classList.add('card');
+        if (producto.es_chatarra) {
+            article.classList.add('card--chatarra');
+        }
 
         // Determinar color de la barra de durabilidad (HP)
         const durabilidadPct = (producto.durabilidad_actual / (producto.durabilidad_max || 100)) * 100;
         let hpColorClass = 'card__hp-fill--high';
         if (durabilidadPct < 25) {
-            hpColorClass = 'card__hp-fill--critical'; // Umbral crítico de embargo
+            hpColorClass = 'card__hp-fill--critical';
         } else if (durabilidadPct < 75) {
             hpColorClass = 'card__hp-fill--medium';
         }
 
-        article.innerHTML = `
-      <div class="card__image-container">
-        <img class="card__image" src="${producto.imagen_url}" alt="${producto.nombre_item}" loading="lazy" />
-        <span class="card__badge-origin ${producto.es_chatarra ? 'card__badge-origin--chatarra' : 'card__badge-origin--fabrica'}">
-          ${producto.es_chatarra ? `Descuento ${producto.descuento_porcentaje}%` : 'FÁBRICA NUEVO'}
-        </span>
-      </div>
+        // 1. Contenedor de imagen
+        const imgContainer = document.createElement('div');
+        imgContainer.classList.add('card__image-container');
 
-      <div class="card__body">
-        <span class="card__sku">${producto.sku} &bull; ${producto.tipo.toUpperCase()} &bull; Stock: ${producto.stock_disponible}</span>
-        <h3 class="card__title">${producto.nombre_item}</h3>
-        ${producto.nombre_robot ? `<p class="card__robot-name">🤖 Ex-Robot: ${producto.nombre_robot}</p>` : ''}
-        <p class="card__desc">${producto.descripcion || 'Sin descripción técnica disponible.'}</p>
+        const img = document.createElement('img');
+        img.classList.add('card__image');
+        img.src = producto.imagen_url;
+        img.alt = producto.nombre_item;
+        img.loading = 'lazy';
 
-        <!-- Barra de vida / HP -->
-        <div class="card__hp">
-          <div class="card__hp-header">
-            <span>Durabilidad (HP):</span>
-            <span>${producto.durabilidad_actual.toFixed(0)} / ${producto.durabilidad_max}</span>
-          </div>
-          <div class="card__hp-bar" role="progressbar" aria-valuenow="${durabilidadPct}" aria-valuemin="0" aria-valuemax="100">
-            <div class="card__hp-fill ${hpColorClass}" style="width: ${durabilidadPct}%;"></div>
-          </div>
-        </div>
+        const badge = document.createElement('span');
+        badge.classList.add(
+            'card__badge-origin',
+            producto.es_chatarra ? 'card__badge-origin--chatarra' : 'card__badge-origin--fabrica'
+        );
+        badge.textContent = producto.es_chatarra
+            ? `Descuento ${producto.descuento_porcentaje}%`
+            : 'FÁBRICA NUEVO';
 
-        <!-- Estadísticas de Combate -->
-        <div class="card__stats">
-          <span>⚔️ Ataque: +${producto.fuerza_bono}</span>
-          <span>🛡️ Blindaje: +${producto.defensa_bono}</span>
-        </div>
-      </div>
+        imgContainer.appendChild(img);
+        imgContainer.appendChild(badge);
 
-      <div class="card__footer">
-        <div class="card__price-box">
-          ${producto.es_chatarra ? `<span class="card__price-old">$${producto.precio_lista} CR</span>` : ''}
-          <span class="card__price-current">$${producto.precio_final} CR</span>
-        </div>
-        <button class="card__btn-buy" type="button" aria-label="Comprar ${producto.nombre_item}" ${producto.stock_disponible <= 0 ? 'disabled' : ''}>
-          ${producto.stock_disponible <= 0 ? 'Agotado' : 'Adquirir'}
-        </button>
-      </div>
-    `;
+        // 2. Cuerpo de la tarjeta
+        const body = document.createElement('div');
+        body.classList.add('card__body');
 
-        // Vincular evento de compra
-        const btnBuy = article.querySelector('.card__btn-buy') as HTMLButtonElement;
+        const skuSpan = document.createElement('span');
+        skuSpan.classList.add('card__sku');
+        skuSpan.textContent = `${producto.sku} • ${producto.tipo.toUpperCase()} • Stock: ${producto.stock_disponible}`;
+        body.appendChild(skuSpan);
+
+        const title = document.createElement('h3');
+        title.classList.add('card__title');
+        title.textContent = producto.nombre_item;
+        body.appendChild(title);
+
+        if (producto.nombre_robot) {
+            const robotName = document.createElement('p');
+            robotName.classList.add('card__robot-name');
+            robotName.textContent = `🤖 Ex-Robot: ${producto.nombre_robot}`;
+            body.appendChild(robotName);
+        }
+
+        const desc = document.createElement('p');
+        desc.classList.add('card__desc');
+        desc.textContent = producto.descripcion || 'Sin descripción técnica disponible.';
+        body.appendChild(desc);
+
+        // Barra de vida / HP
+        const hpBox = document.createElement('div');
+        hpBox.classList.add('card__hp');
+
+        const hpHeader = document.createElement('div');
+        hpHeader.classList.add('card__hp-header');
+
+        const hpLabel = document.createElement('span');
+        hpLabel.textContent = 'Durabilidad (HP):';
+        const hpValues = document.createElement('span');
+        hpValues.textContent = `${producto.durabilidad_actual.toFixed(0)} / ${producto.durabilidad_max}`;
+
+        hpHeader.appendChild(hpLabel);
+        hpHeader.appendChild(hpValues);
+
+        const hpBar = document.createElement('div');
+        hpBar.classList.add('card__hp-bar');
+        hpBar.setAttribute('role', 'progressbar');
+        hpBar.setAttribute('aria-valuenow', String(durabilidadPct));
+        hpBar.setAttribute('aria-valuemin', '0');
+        hpBar.setAttribute('aria-valuemax', '100');
+
+        const hpFill = document.createElement('div');
+        hpFill.classList.add('card__hp-fill', hpColorClass);
+        hpFill.style.width = `${durabilidadPct}%`;
+
+        hpBar.appendChild(hpFill);
+        hpBox.appendChild(hpHeader);
+        hpBox.appendChild(hpBar);
+        body.appendChild(hpBox);
+
+        // Estadísticas de combate
+        const stats = document.createElement('div');
+        stats.classList.add('card__stats');
+
+        const atkSpan = document.createElement('span');
+        atkSpan.textContent = `⚔️ Ataque: +${producto.fuerza_bono}`;
+        const defSpan = document.createElement('span');
+        defSpan.textContent = `🛡️ Blindaje: +${producto.defensa_bono}`;
+
+        stats.appendChild(atkSpan);
+        stats.appendChild(defSpan);
+        body.appendChild(stats);
+
+        // 3. Pie de la tarjeta
+        const footer = document.createElement('div');
+        footer.classList.add('card__footer');
+
+        const priceBox = document.createElement('div');
+        priceBox.classList.add('card__price-box');
+
+        if (producto.es_chatarra) {
+            const oldPrice = document.createElement('span');
+            oldPrice.classList.add('card__price-old');
+            oldPrice.textContent = `$${producto.precio_lista} CR`;
+            priceBox.appendChild(oldPrice);
+        }
+
+        const currentPrice = document.createElement('span');
+        currentPrice.classList.add('card__price-current');
+        currentPrice.textContent = `$${producto.precio_final} CR`;
+        priceBox.appendChild(currentPrice);
+
+        const btnBuy = document.createElement('button');
+        btnBuy.classList.add('card__btn-buy');
+        btnBuy.type = 'button';
+        btnBuy.setAttribute('aria-label', `Comprar ${producto.nombre_item}`);
+        btnBuy.disabled = producto.stock_disponible <= 0;
+        btnBuy.textContent = producto.stock_disponible <= 0 ? 'Agotado' : 'Adquirir';
         btnBuy.addEventListener('click', () => onComprar(producto));
+
+        footer.appendChild(priceBox);
+        footer.appendChild(btnBuy);
+
+        article.appendChild(imgContainer);
+        article.appendChild(body);
+        article.appendChild(footer);
 
         return article;
     }

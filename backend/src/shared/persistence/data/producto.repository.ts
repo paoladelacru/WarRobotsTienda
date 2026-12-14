@@ -1,7 +1,8 @@
 import fs from 'fs';
 import path from 'path';
 import mongoose from 'mongoose';
-import { ProductoModel, ProductoDTO } from '../../models/producto.model';
+import { ProductoModel } from '../../models/producto.model';
+import { Producto } from '../../models/producto';
 
 export class ProductoRepository {
   private static seedFilePath = path.join(__dirname, 'productos.json');
@@ -15,7 +16,7 @@ export class ProductoRepository {
         const cantidad = await ProductoModel.countDocuments();
         if (cantidad === 0 && fs.existsSync(this.seedFilePath)) {
           const rawData = await fs.promises.readFile(this.seedFilePath, 'utf-8');
-          const productosIniciales: any[] = JSON.parse(rawData);
+          const productosIniciales = JSON.parse(rawData) as Producto[];
           await ProductoModel.insertMany(productosIniciales);
           console.log(`🌱 [Seed]: Se sembraron ${productosIniciales.length} productos en MongoDB (tienda_db)`);
         }
@@ -28,11 +29,12 @@ export class ProductoRepository {
   /**
    * Obtiene todos los productos directamente desde MongoDB o desde productos.json si MongoDB no está activo
    */
-  public static async obtenerTodos(): Promise<any[]> {
+  public static async obtenerTodos(): Promise<Producto[]> {
     try {
       if (mongoose.connection.readyState === 1) {
         await this.sembrarDatosSiEstaVacio();
-        return await ProductoModel.find().lean();
+        const docs = await ProductoModel.find().lean();
+        return docs as unknown as Producto[];
       }
     } catch (error) {
       console.warn('MongoDB no disponible, recurriendo a productos.json');
@@ -42,7 +44,7 @@ export class ProductoRepository {
     try {
       if (fs.existsSync(this.seedFilePath)) {
         const rawData = await fs.promises.readFile(this.seedFilePath, 'utf-8');
-        return JSON.parse(rawData);
+        return JSON.parse(rawData) as Producto[];
       }
     } catch (e) {
       console.error('Error al leer productos.json:', e);
@@ -53,10 +55,11 @@ export class ProductoRepository {
   /**
    * Busca un producto por su SKU en MongoDB o en productos.json
    */
-  public static async obtenerPorSku(sku: string): Promise<any | null> {
+  public static async obtenerPorSku(sku: string): Promise<Producto | null> {
     try {
       if (mongoose.connection.readyState === 1) {
-        return await ProductoModel.findOne({ sku }).lean();
+        const doc = await ProductoModel.findOne({ sku }).lean();
+        return doc as unknown as Producto | null;
       }
     } catch (error) {
       console.warn(`Error al buscar SKU ${sku} en MongoDB:`, error);
@@ -69,14 +72,15 @@ export class ProductoRepository {
   /**
    * Inserta o actualiza un producto en MongoDB
    */
-  public static async guardarProducto(producto: any): Promise<any | null> {
+  public static async guardarProducto(producto: Producto): Promise<Producto | null> {
     try {
       if (mongoose.connection.readyState === 1) {
-        return await ProductoModel.findOneAndUpdate(
+        const doc = await ProductoModel.findOneAndUpdate(
           { sku: producto.sku },
           producto,
           { upsert: true, new: true, runValidators: true }
         ).lean();
+        return doc as unknown as Producto | null;
       }
     } catch (error) {
       console.warn('Error al guardar producto en MongoDB:', error);
@@ -87,7 +91,7 @@ export class ProductoRepository {
   /**
    * Compatibilidad con Compras: Guarda o actualiza múltiples productos en MongoDB y en productos.json
    */
-  public static async guardarTodos(productos: any[]): Promise<boolean> {
+  public static async guardarTodos(productos: Producto[]): Promise<boolean> {
     try {
       if (mongoose.connection.readyState === 1) {
         for (const prod of productos) {

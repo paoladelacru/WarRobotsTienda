@@ -49,52 +49,52 @@ export class CarritoView {
         this.btnVaciar = document.getElementById('btn-clear-cart') as HTMLButtonElement;
         this.btnComprar = document.getElementById('btn-checkout') as HTMLButtonElement;
 
-        // Validación defensiva: verificar que todos los elementos existan en index.html
         if (!this.modal || !this.btnAbrir || !this.btnCerrar || !this.contenedorItems) {
             throw new Error('[CarritoView] No se encontraron elementos críticos del carrito en el DOM');
         }
     }
 
-    /**
-     * Abre el modal nativo accesible <dialog>
-     */
+    private limpiarContenedor(contenedor: HTMLElement): void {
+        while (contenedor.firstChild) {
+            contenedor.removeChild(contenedor.firstChild);
+        }
+    }
+
     public abrirModal(): void {
         this.modal.showModal();
     }
 
-    /**
-     * Cierra el modal nativo <dialog>
-     */
     public cerrarModal(): void {
         this.modal.close();
     }
 
-    /**
-     * Actualiza la burbujita roja de cantidad en el botón del encabezado
-     */
     public actualizarBadge(cantidadTotal: number): void {
         this.badgeContador.textContent = String(cantidadTotal);
         this.badgeContador.setAttribute('aria-label', `${cantidadTotal} componentes en el carrito`);
     }
 
     /**
-     * Renderiza la lista de ítems dentro del carrito
+     * Renderiza la lista de ítems dentro del carrito de forma segura (sin innerHTML)
      */
     public renderizarItems(resumen: ResumenCarrito, acciones: AccionesItemCarrito): void {
-        this.contenedorItems.innerHTML = '';
+        this.limpiarContenedor(this.contenedorItems);
 
-        // Si el carrito está vacío
         if (resumen.items.length === 0) {
-            this.contenedorItems.innerHTML = `
-                <div class="cart-items__empty">
-                    <p>🛒 Tu carrito está vacío.</p>
-                    <small>Explora el catálogo y adquiere piezas para tu robot.</small>
-                </div>
-            `;
+            const emptyDiv = document.createElement('div');
+            emptyDiv.classList.add('cart-items__empty');
+
+            const p = document.createElement('p');
+            p.textContent = '🛒 Tu carrito está vacío.';
+
+            const small = document.createElement('small');
+            small.textContent = 'Explora el catálogo y adquiere piezas para tu robot.';
+
+            emptyDiv.appendChild(p);
+            emptyDiv.appendChild(small);
+            this.contenedorItems.appendChild(emptyDiv);
             return;
         }
 
-        // Si tiene ítems, creamos cada tarjeta con BEM
         resumen.items.forEach(item => {
             const itemElement = this.crearElementoItem(item, acciones);
             this.contenedorItems.appendChild(itemElement);
@@ -102,48 +102,79 @@ export class CarritoView {
     }
 
     /**
-     * Construye un ítem individual con metodología BEM y eventos
+     * Construye un ítem individual con metodología BEM y manipulación segura del DOM (sin innerHTML)
      */
     private crearElementoItem(item: ItemCarrito, acciones: AccionesItemCarrito): HTMLElement {
-        const div = document.createElement('article');
-        div.className = 'cart-item';
+        const article = document.createElement('article');
+        article.classList.add('cart-item');
 
-        div.innerHTML = `
-            <img class="cart-item__image" src="${item.producto.imagen_url}" alt="${item.producto.nombre_item}" />
-            
-            <div class="cart-item__info">
-                <span class="cart-item__title">${item.producto.nombre_item}</span>
-                <span class="cart-item__price">$${item.producto.precio_final} CR c/u</span>
-            </div>
+        const img = document.createElement('img');
+        img.classList.add('cart-item__image');
+        img.src = item.producto.imagen_url;
+        img.alt = item.producto.nombre_item;
 
-            <div class="cart-item__controls">
-                <button class="cart-item__btn-qty btn-dec" type="button" aria-label="Disminuir cantidad">-</button>
-                <span class="cart-item__qty">${item.cantidad}</span>
-                <button class="cart-item__btn-qty btn-inc" type="button" aria-label="Aumentar cantidad" ${item.producto.es_chatarra ? 'disabled title="La chatarra es pieza única"' : ''}>+</button>
-                <button class="cart-item__btn-remove" type="button" aria-label="Eliminar ${item.producto.nombre_item}">🗑️</button>
-            </div>
-        `;
+        const infoDiv = document.createElement('div');
+        infoDiv.classList.add('cart-item__info');
 
-        // Vincular los eventos de los botones internos
-        const btnDec = div.querySelector('.btn-dec') as HTMLButtonElement;
-        const btnInc = div.querySelector('.btn-inc') as HTMLButtonElement;
-        const btnRemove = div.querySelector('.cart-item__btn-remove') as HTMLButtonElement;
+        const titleSpan = document.createElement('span');
+        titleSpan.classList.add('cart-item__title');
+        titleSpan.textContent = item.producto.nombre_item;
 
+        const priceSpan = document.createElement('span');
+        priceSpan.classList.add('cart-item__price');
+        priceSpan.textContent = `$${item.producto.precio_final} CR c/u`;
+
+        infoDiv.appendChild(titleSpan);
+        infoDiv.appendChild(priceSpan);
+
+        const controlsDiv = document.createElement('div');
+        controlsDiv.classList.add('cart-item__controls');
+
+        const btnDec = document.createElement('button');
+        btnDec.classList.add('cart-item__btn-qty', 'btn-dec');
+        btnDec.type = 'button';
+        btnDec.setAttribute('aria-label', 'Disminuir cantidad');
+        btnDec.textContent = '-';
         btnDec.addEventListener('click', () => acciones.onDecrementar(item.producto.sku));
+
+        const qtySpan = document.createElement('span');
+        qtySpan.classList.add('cart-item__qty');
+        qtySpan.textContent = String(item.cantidad);
+
+        const btnInc = document.createElement('button');
+        btnInc.classList.add('cart-item__btn-qty', 'btn-inc');
+        btnInc.type = 'button';
+        btnInc.setAttribute('aria-label', 'Aumentar cantidad');
+        btnInc.textContent = '+';
+        if (item.producto.es_chatarra) {
+            btnInc.disabled = true;
+            btnInc.title = 'La chatarra es pieza única';
+        }
         btnInc.addEventListener('click', () => acciones.onIncrementar(item.producto.sku));
+
+        const btnRemove = document.createElement('button');
+        btnRemove.classList.add('cart-item__btn-remove');
+        btnRemove.type = 'button';
+        btnRemove.setAttribute('aria-label', `Eliminar ${item.producto.nombre_item}`);
+        btnRemove.textContent = '🗑️';
         btnRemove.addEventListener('click', () => acciones.onEliminar(item.producto.sku));
 
-        return div;
+        controlsDiv.appendChild(btnDec);
+        controlsDiv.appendChild(qtySpan);
+        controlsDiv.appendChild(btnInc);
+        controlsDiv.appendChild(btnRemove);
+
+        article.appendChild(img);
+        article.appendChild(infoDiv);
+        article.appendChild(controlsDiv);
+
+        return article;
     }
 
-    /**
-     * Actualiza los textos de subtotal, descuento y total final
-     */
     public actualizarTotales(resumen: ResumenCarrito): void {
         this.subtotalTexto.textContent = `$${resumen.totalBruto.toLocaleString()} CR`;
         this.totalTexto.textContent = `$${resumen.totalNeto.toLocaleString()} CR`;
 
-        // Mostrar u ocultar la fila de descuento si hay un cupón activo
         if (resumen.descuento > 0) {
             this.filaDescuento.style.display = 'flex';
             this.descuentoTexto.textContent = `-$${resumen.descuento.toLocaleString()} CR`;
@@ -152,20 +183,15 @@ export class CarritoView {
         }
     }
 
-    /**
-     * Muestra mensajes de feedback del cupón (éxito o error del backend)
-     */
     public mostrarMensajeCupon(mensaje: string, esExito: boolean): void {
         this.mensajeCupon.textContent = mensaje;
-        this.mensajeCupon.className = `coupon__message ${esExito ? 'coupon__message--success' : 'coupon__message--error'}`;
+        this.mensajeCupon.classList.remove('coupon__message--success', 'coupon__message--error');
+        this.mensajeCupon.classList.add(esExito ? 'coupon__message--success' : 'coupon__message--error');
     }
 
-    /**
-     * Limpia el mensaje y el campo del cupón
-     */
     public limpiarCupon(): void {
         this.inputCupon.value = '';
         this.mensajeCupon.textContent = '';
-        this.mensajeCupon.className = 'coupon__message';
+        this.mensajeCupon.classList.remove('coupon__message--success', 'coupon__message--error');
     }
 }

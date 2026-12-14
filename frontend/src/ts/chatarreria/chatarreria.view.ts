@@ -103,7 +103,9 @@ export class ChatarreriaView {
      */
     public poblarSelectorProductos(productos: ProductoFrontend[]): void {
         const seleccionPrevia = this.selectSku.value;
-        this.selectSku.innerHTML = '';
+        while (this.selectSku.firstChild) {
+            this.selectSku.removeChild(this.selectSku.firstChild);
+        }
 
         if (productos.length === 0) {
             const option = document.createElement('option');
@@ -189,26 +191,47 @@ export class ChatarreriaView {
     }
 
     public renderizarLog(eventos: EventoLogChatarreria[]): void {
-        this.contenedorLog.innerHTML = '';
+        while (this.contenedorLog.firstChild) {
+            this.contenedorLog.removeChild(this.contenedorLog.firstChild);
+        }
 
         if (eventos.length === 0) {
-            this.contenedorLog.innerHTML = `
-                <li class="scrap-log__empty">Sin operaciones registradas en esta sesión.</li>
-            `;
+            const emptyLi = document.createElement('li');
+            emptyLi.classList.add('scrap-log__empty');
+            emptyLi.textContent = 'Sin operaciones registradas en esta sesión.';
+            this.contenedorLog.appendChild(emptyLi);
             return;
         }
 
         eventos.forEach((ev) => {
             const li = document.createElement('li');
-            li.className = `scrap-log__item scrap-log__item--${ev.tipo.toLowerCase()}`;
-            li.innerHTML = `
-                <div class="scrap-log__top">
-                    <span class="scrap-log__badge">${ev.tipo}</span>
-                    <span class="scrap-log__time">${ev.hora}</span>
-                </div>
-                <strong class="scrap-log__title">${ev.titulo}</strong>
-                <p class="scrap-log__detail">${ev.detalle}</p>
-            `;
+            li.classList.add('scrap-log__item', `scrap-log__item--${ev.tipo.toLowerCase()}`);
+
+            const topDiv = document.createElement('div');
+            topDiv.classList.add('scrap-log__top');
+
+            const badgeSpan = document.createElement('span');
+            badgeSpan.classList.add('scrap-log__badge');
+            badgeSpan.textContent = ev.tipo;
+
+            const timeSpan = document.createElement('span');
+            timeSpan.classList.add('scrap-log__time');
+            timeSpan.textContent = ev.hora;
+
+            topDiv.appendChild(badgeSpan);
+            topDiv.appendChild(timeSpan);
+
+            const titleStrong = document.createElement('strong');
+            titleStrong.classList.add('scrap-log__title');
+            titleStrong.textContent = ev.titulo;
+
+            const detailP = document.createElement('p');
+            detailP.classList.add('scrap-log__detail');
+            detailP.textContent = ev.detalle;
+
+            li.appendChild(topDiv);
+            li.appendChild(titleStrong);
+            li.appendChild(detailP);
             this.contenedorLog.appendChild(li);
         });
     }

@@ -1,3 +1,28 @@
+interface ResultadoConTotal {
+    total?: number;
+    items?: unknown[];
+}
+
+/**
+ * Type Guard (Tema 6) para inspeccionar resultados de búsqueda de forma segura sin usar 'any'
+ */
+function esResultadoConTotal(valor: unknown): valor is ResultadoConTotal {
+    return typeof valor === 'object' && valor !== null;
+}
+
+function obtenerTotalItems(valor: unknown): number | string {
+    if (!esResultadoConTotal(valor)) {
+        return 'N/A';
+    }
+    if (typeof valor.total === 'number') {
+        return valor.total;
+    }
+    if (Array.isArray(valor.items)) {
+        return valor.items.length;
+    }
+    return 'N/A';
+}
+
 /**
  * Decorador de Método AOP: @LogBusqueda
  * Intercepta cualquier método de búsqueda/filtrado de catálogo,
@@ -6,15 +31,15 @@
  */
 export function LogBusqueda() {
     return function (
-        target: any,
+        _target: object,
         propertyKey: string,
         descriptor: PropertyDescriptor
     ) {
-        const metodoOriginal = descriptor.value;
+        const metodoOriginal = descriptor.value as (...args: unknown[]) => unknown;
 
-        descriptor.value = function (...args: any[]) {
+        descriptor.value = function (...args: unknown[]) {
             const inicio = performance.now();
-            const filtros = args[0] || {};
+            const filtros = args[0] ?? {};
 
             console.log(`\n[AOP @LogBusqueda] === INICIO DE CONSULTA ===`);
             console.log(`Método interceptado: ${propertyKey}`);
@@ -25,10 +50,9 @@ export function LogBusqueda() {
 
             // Si el método devuelve una promesa (es asíncrono)
             if (resultado instanceof Promise) {
-                return resultado.then((res) => {
+                return resultado.then((res: unknown) => {
                     const fin = performance.now();
-                    const totalItems = res?.total ?? (Array.isArray(res?.items) ? res.items.length : 'N/A');
-                    console.log(`[AOP @LogBusqueda] Resultados encontrados: ${totalItems}`);
+                    console.log(`[AOP @LogBusqueda] Resultados encontrados: ${obtenerTotalItems(res)}`);
                     console.log(`Tiempo de respuesta: ${(fin - inicio).toFixed(2)} ms`);
                     console.log(`[AOP @LogBusqueda] === FIN DE CONSULTA ===\n`);
                     return res;
@@ -37,8 +61,7 @@ export function LogBusqueda() {
 
             // Si es sincrónico
             const fin = performance.now();
-            const totalItems = resultado?.total ?? (Array.isArray(resultado?.items) ? resultado.items.length : 'N/A');
-            console.log(`[AOP @LogBusqueda] Resultados encontrados: ${totalItems}`);
+            console.log(`[AOP @LogBusqueda] Resultados encontrados: ${obtenerTotalItems(resultado)}`);
             console.log(`Tiempo de respuesta: ${(fin - inicio).toFixed(2)} ms`);
             console.log(`[AOP @LogBusqueda] === FIN DE CONSULTA ===\n`);
 
