@@ -72,28 +72,28 @@ export class ChatarraService {
         }
     }
 
-    public static async webhookChatarra(robot_id: string, piezas_embargadas: any[]): Promise<{ recibido: boolean }> {
+    public static async webhookChatarra(robot_id: string, piezas_embargadas: PiezaEmbargada[]): Promise<{ recibido: boolean }> {
         const productos_act = await ProductoRepository.obtenerTodos()
-        piezas_embargadas = piezas_embargadas.map((p: any): Producto => {
+        const nuevasPiezas: Producto[] = piezas_embargadas.map((p: PiezaEmbargada): Producto => {
             return {
                 sku: `SKU-CHAT-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
                 nombre_item: p.nombre_item,
                 nombre_robot: robot_id,
                 tipo: p.tipo,
-                fuerza_bono: p.fuerza_bono,
-                defensa_bono: p.defensa_bono,
-                durabilidad_actual: p.durabilidad_actual,
+                fuerza_bono: p.fuerza_bono ?? 0,
+                defensa_bono: p.defensa_bono ?? 0,
+                durabilidad_actual: p.durabilidad_actual ?? 20,
                 durabilidad_max: 100,
                 precio_lista: p.precio_lista || 100,
                 precio_final: Math.round((p.precio_lista || 100) * 0.5),
                 es_chatarra: true,
                 descuento_porcentaje: 50,
-                imagen_url: p.imagen_url,
+                imagen_url: p.imagen_url || 'https://placehold.co/400x300/331a00/f97316?text=Chatarra',
                 stock_disponible: 1,
                 descripcion: p.descripcion
             }
         })
-        productos_act.push(...piezas_embargadas)
+        productos_act.push(...nuevasPiezas)
         await ProductoRepository.guardarTodos(productos_act);
         return { recibido: true }
     }
