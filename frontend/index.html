@@ -35,7 +35,8 @@
                     <span class="chatarreria-toggle__label">Panel Chatarrería</span>
                 </button>
                 <!-- Botón del Carrito con Accesibilidad y BEM -->
-                <button id="btn-open-cart" class="header__cart-btn cart-toggle" type="button" aria-label="Abrir carrito de compras" aria-haspopup="dialog">
+                <button id="btn-open-cart" class="header__cart-btn cart-toggle" type="button"
+                    aria-label="Abrir carrito de compras" aria-haspopup="dialog">
                     <span class="cart-toggle__icon" aria-hidden="true">🛒</span>
                     <span class="cart-toggle__label">Carrito</span>
                     <span class="cart-toggle__badge" id="cart-badge" aria-label="0 componentes en el carrito">0</span>
@@ -131,7 +132,8 @@
             <!-- Encabezado del Carrito -->
             <header class="cart-modal__header">
                 <h2 id="cart-title" class="cart-modal__title">🛒 Carrito de Compras</h2>
-                <button id="btn-close-cart" class="cart-modal__btn-close" type="button" aria-label="Cerrar carrito de compras">&times;</button>
+                <button id="btn-close-cart" class="cart-modal__btn-close" type="button"
+                    aria-label="Cerrar carrito de compras">&times;</button>
             </header>
 
             <!-- Lista de Piezas en el Carrito (Inyectadas por TypeScript) -->
@@ -145,7 +147,8 @@
             <section class="cart-modal__coupon coupon" aria-label="Aplicar cupón de descuento">
                 <label for="coupon-input" class="coupon__label">Código Promocional / Cupón:</label>
                 <div class="coupon__group">
-                    <input type="text" id="coupon-input" class="coupon__input" placeholder="Ej: WARBOTS10" autocomplete="off" />
+                    <input type="text" id="coupon-input" class="coupon__input" placeholder="Ej: WARBOTS10"
+                        autocomplete="off" />
                     <button id="btn-apply-coupon" class="coupon__btn" type="button">Aplicar</button>
                 </div>
                 <p id="coupon-message" class="coupon__message" aria-live="polite"></p>
@@ -158,7 +161,8 @@
                         <span>Subtotal:</span>
                         <span id="cart-subtotal">$0 CR</span>
                     </div>
-                    <div class="cart-summary__row cart-summary__row--discount" id="cart-discount-row" style="display: none;">
+                    <div class="cart-summary__row cart-summary__row--discount" id="cart-discount-row"
+                        style="display: none;">
                         <span>Descuento Cupón:</span>
                         <span id="cart-discount">-$0 CR</span>
                     </div>
@@ -182,16 +186,20 @@
     <dialog id="chatarreria-modal" class="cart-modal chatarreria-modal" aria-labelledby="chatarreria-title">
         <div class="cart-modal__content">
             <header class="cart-modal__header chatarreria-modal__header">
-                <h2 id="chatarreria-title" class="cart-modal__title chatarreria-modal__title">🔩 Panel Chatarrería &amp; Stock</h2>
-                <button id="btn-close-chatarreria" class="cart-modal__btn-close" type="button" aria-label="Cerrar panel de chatarrería">&times;</button>
+                <h2 id="chatarreria-title" class="cart-modal__title chatarreria-modal__title">🔩 Panel Chatarrería &amp;
+                    Stock</h2>
+                <button id="btn-close-chatarreria" class="cart-modal__btn-close" type="button"
+                    aria-label="Cerrar panel de chatarrería">&times;</button>
             </header>
 
             <!-- Sub-pestañas del panel -->
             <nav class="scrap-tabs" role="tablist" aria-label="Operaciones de Chatarrería e Inventario">
-                <button id="scrap-tab-stock" class="scrap-tabs__btn scrap-tabs__btn--active" type="button" role="tab" aria-selected="true" aria-controls="scrap-panel-stock">
+                <button id="scrap-tab-stock" class="scrap-tabs__btn scrap-tabs__btn--active" type="button" role="tab"
+                    aria-selected="true" aria-controls="scrap-panel-stock">
                     📦 Reabastecer Stock (API 07)
                 </button>
-                <button id="scrap-tab-embargo" class="scrap-tabs__btn" type="button" role="tab" aria-selected="false" aria-controls="scrap-panel-embargo">
+                <button id="scrap-tab-embargo" class="scrap-tabs__btn" type="button" role="tab" aria-selected="false"
+                    aria-controls="scrap-panel-embargo">
                     ⚠️ Simular Embargo M4 (API 08)
                 </button>
             </nav>
@@ -209,7 +217,8 @@
 
                         <div class="filters__group">
                             <label class="filters__label" for="restock-units">Unidades nuevas a añadir:</label>
-                            <input id="restock-units" class="filters__input" type="number" min="1" step="1" value="5" required />
+                            <input id="restock-units" class="filters__input" type="number" min="1" step="1" value="5"
+                                required />
                         </div>
 
                         <button id="btn-submit-restock" class="scrap-form__btn scrap-form__btn--primary" type="submit">
@@ -220,10 +229,12 @@
                 </div>
 
                 <!-- Panel 2: Webhook Embargo Arena M4 (API 08) -->
-                <div id="scrap-panel-embargo" class="scrap-panel" role="tabpanel" aria-labelledby="scrap-tab-embargo" hidden>
+                <div id="scrap-panel-embargo" class="scrap-panel" role="tabpanel" aria-labelledby="scrap-tab-embargo"
+                    hidden>
                     <form id="form-embargo" class="scrap-form">
                         <div class="scrap-form__top-actions">
-                            <span class="scrap-form__hint">Simula el evento asíncrono enviado desde Arena M4 (&lt;25% HP).</span>
+                            <span class="scrap-form__hint">Simula el evento asíncrono enviado desde Arena M4 (&lt;25%
+                                HP).</span>
                             <button id="btn-preset-embargo" class="scrap-form__btn-preset" type="button">
                                 🎲 Cargar Preset
                             </button>
@@ -232,7 +243,8 @@
                         <div class="scrap-form__grid">
                             <div class="filters__group">
                                 <label class="filters__label" for="embargo-robot-id">Robot ID (Ex-Dueño):</label>
-                                <input id="embargo-robot-id" class="filters__input" type="text" placeholder="Ej: Titan-Prime-07" required />
+                                <input id="embargo-robot-id" class="filters__input" type="text"
+                                    placeholder="Ej: Titan-Prime-07" required />
                             </div>
                             <div class="filters__group">
                                 <label class="filters__label" for="embargo-item-type">Tipo de Pieza:</label>
@@ -247,21 +259,25 @@
 
                         <div class="filters__group">
                             <label class="filters__label" for="embargo-item-name">Nombre Comercial de la Pieza:</label>
-                            <input id="embargo-item-name" class="filters__input" type="text" placeholder="Ej: Cañón Railgun Averiado" required />
+                            <input id="embargo-item-name" class="filters__input" type="text"
+                                placeholder="Ej: Cañón Railgun Averiado" required />
                         </div>
 
                         <div class="scrap-form__grid scrap-form__grid--four">
                             <div class="filters__group">
                                 <label class="filters__label" for="embargo-hp">HP Actual:</label>
-                                <input id="embargo-hp" class="filters__input" type="number" min="0" max="100" required />
+                                <input id="embargo-hp" class="filters__input" type="number" min="0" max="100"
+                                    required />
                             </div>
                             <div class="filters__group">
                                 <label class="filters__label" for="embargo-fuerza">Fuerza:</label>
-                                <input id="embargo-fuerza" class="filters__input" type="number" min="0" max="200" required />
+                                <input id="embargo-fuerza" class="filters__input" type="number" min="0" max="200"
+                                    required />
                             </div>
                             <div class="filters__group">
                                 <label class="filters__label" for="embargo-defensa">Defensa:</label>
-                                <input id="embargo-defensa" class="filters__input" type="number" min="0" max="200" required />
+                                <input id="embargo-defensa" class="filters__input" type="number" min="0" max="200"
+                                    required />
                             </div>
                             <div class="filters__group">
                                 <label class="filters__label" for="embargo-precio">Precio Lista:</label>
@@ -276,7 +292,8 @@
 
                         <div class="filters__group">
                             <label class="filters__label" for="embargo-descripcion">Historial / Descripción:</label>
-                            <textarea id="embargo-descripcion" class="filters__input scrap-form__textarea" rows="2"></textarea>
+                            <textarea id="embargo-descripcion" class="filters__input scrap-form__textarea"
+                                rows="2"></textarea>
                         </div>
 
                         <button id="btn-submit-embargo" class="scrap-form__btn scrap-form__btn--warning" type="submit">
@@ -294,6 +311,38 @@
                     </ul>
                 </div>
             </section>
+        </div>
+    </dialog>
+
+    <!-- ==========================================================================
+         VENTANA MODAL DEL SISTEMA (Reemplaza alert/confirm del navegador)
+         ========================================================================== -->
+    <dialog id="system-modal" class="cart-modal system-modal" aria-labelledby="system-modal-title"
+        aria-describedby="system-modal-message">
+        <div class="cart-modal__content system-modal__content">
+            <header class="cart-modal__header system-modal__header">
+                <div class="system-modal__title-group">
+                    <span id="system-modal-icon" class="system-modal__icon" aria-hidden="true">⚠️</span>
+                    <h2 id="system-modal-title" class="cart-modal__title system-modal__title">Aviso del Sistema</h2>
+                </div>
+                <button id="system-modal-btn-close" class="cart-modal__btn-close" type="button"
+                    aria-label="Cerrar ventana de aviso">&times;</button>
+            </header>
+
+            <section class="cart-modal__body system-modal__body">
+                <div id="system-modal-message" class="system-modal__message" aria-live="assertive"></div>
+            </section>
+
+            <footer class="cart-modal__footer system-modal__footer">
+                <div class="cart-modal__actions">
+                    <button id="system-modal-btn-cancel" class="cart-modal__btn-clear" type="button" hidden>
+                        Cancelar
+                    </button>
+                    <button id="system-modal-btn-accept" class="system-modal__btn-accept" type="button">
+                        Entendido
+                    </button>
+                </div>
+            </footer>
         </div>
     </dialog>
 

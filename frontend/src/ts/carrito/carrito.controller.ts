@@ -1,4 +1,5 @@
 import { ProductoFrontend, ApiService } from '../shared/api.service';
+import { ModalSistema } from '../shared/modal.service';
 import { ItemCarrito, ResumenCarrito } from './carrito.model';
 import { CarritoView } from './carrito.view';
 
@@ -42,13 +43,19 @@ export class CarritoController {
         if (itemExistente) {
             // Regla oficial: la chatarra es pieza única embargada
             if (producto.es_chatarra) {
-                alert(`⚠️ La pieza de chatarra '${producto.nombre_item}' es única. No puedes añadir más de 1 unidad.`);
+                void ModalSistema.advertencia(
+                    'Pieza Única de Chatarrería',
+                    `La pieza de chatarra '${producto.nombre_item}' es única. No puedes añadir más de 1 unidad.`
+                );
                 return;
             }
 
             // Validar stock disponible
             if (itemExistente.cantidad >= producto.stock_disponible) {
-                alert(`⚠️ No hay más unidades disponibles de este componente (Stock: ${producto.stock_disponible}).`);
+                void ModalSistema.advertencia(
+                    'Stock Insuficiente',
+                    `No hay más unidades disponibles de este componente (Stock: ${producto.stock_disponible}).`
+                );
                 return;
             }
 
@@ -147,12 +154,15 @@ export class CarritoController {
      */
     private async procesarCheckout(): Promise<void> {
         if (this.items.length === 0) {
-            alert('El carrito está vacío.');
+            void ModalSistema.advertencia('Carrito Vacío', 'El carrito está vacío.');
             return;
         }
 
         const resumen = this.calcularResumen();
-        const confirmar = confirm(`¿Deseas confirmar la compra por un total de $${resumen.totalNeto.toLocaleString()} CR?`);
+        const confirmar = await ModalSistema.confirmar(
+            'Confirmar Compra',
+            `¿Deseas confirmar la compra por un total de $${resumen.totalNeto.toLocaleString()} CR?`
+        );
         if (!confirmar) return;
 
         try {
@@ -182,7 +192,10 @@ export class CarritoController {
                 balanceElem.textContent = `$${ultimoSaldo.toLocaleString()} CR`;
             }
 
-            alert(`✅ ¡COMPRA EXITOSA EN EL SIMULADOR WAR-BOTS!\n\nTransacciones registradas:\n${recibos.join('\n')}\n\nNuevo Saldo Piloto: $${ultimoSaldo.toLocaleString()} CR`);
+            await ModalSistema.exito(
+                '¡Compra Exitosa en WAR-BOTS!',
+                `Transacciones registradas:\n${recibos.join('\n')}\n\nNuevo Saldo Piloto: $${ultimoSaldo.toLocaleString()} CR`
+            );
 
             // Limpiar carrito tras la compra exitosa
             this.items = [];
@@ -193,7 +206,10 @@ export class CarritoController {
             this.view.cerrarModal();
 
         } catch (error) {
-            alert(`❌ Error al procesar compra: ${error instanceof Error ? error.message : 'Error desconocido'}`);
+            await ModalSistema.error(
+                'Error al Procesar Compra',
+                error instanceof Error ? error.message : 'Error desconocido'
+            );
         } finally {
             this.view.btnComprar.disabled = false;
             this.view.btnComprar.textContent = 'Confirmar Compra';
