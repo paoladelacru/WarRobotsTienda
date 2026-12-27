@@ -7,13 +7,37 @@ export class CarritoController {
     private view: CarritoView;
     private items: ItemCarrito[] = [];
     private cuponActivo: { codigo: string; descuento: number } | null = null;
+    private saldoActual: number = 1000;
+    private onCompraExitosa?: () => Promise<void> | void;
     private readonly STORAGE_KEY = 'warbots_cart_data';
 
-    constructor() {
+    constructor(onCompraExitosa?: () => Promise<void> | void) {
         this.view = new CarritoView();
+        this.onCompraExitosa = onCompraExitosa;
         this.cargarDeStorage();
         this.vincularEventos();
         this.actualizarTodo();
+        void this.sincronizarSaldo();
+    }
+
+    /**
+     * Sincroniza la billetera visual del encabezado con el saldo real del backend
+     */
+    private async sincronizarSaldo(): Promise<void> {
+        try {
+            const respuesta = await ApiService.obtenerSaldo();
+            this.actualizarSaldoUI(respuesta.saldo);
+        } catch {
+            this.actualizarSaldoUI(this.saldoActual);
+        }
+    }
+
+    private actualizarSaldoUI(nuevoSaldo: number): void {
+        this.saldoActual = nuevoSaldo;
+        const balanceElem = document.getElementById('wallet-balance');
+        if (balanceElem) {
+            balanceElem.textContent = `$${nuevoSaldo.toLocaleString()} CR`;
+        }
     }
 
     /**
@@ -159,6 +183,16 @@ export class CarritoController {
         }
 
         const resumen = this.calcularResumen();
+
+        // Validación preventiva antes de confirmar o enviar peticiones parciales
+        if (resumen.totalNeto > this.saldoActual) {
+            await ModalSistema.error(
+                'Saldo Insuficiente',
+                `No tienes créditos suficientes para realizar esta compra.\n\nSaldo disponible: $${this.saldoActual.toLocaleString()} CR\nTotal del carrito: $${resumen.totalNeto.toLocaleString()} CR\nTe faltan: $${(resumen.totalNeto - this.saldoActual).toLocaleString()} CR`
+            );
+            return;
+        }
+
         const confirmar = await ModalSistema.confirmar(
             'Confirmar Compra',
             `¿Deseas confirmar la compra por un total de $${resumen.totalNeto.toLocaleString()} CR?`
@@ -169,28 +203,27 @@ export class CarritoController {
             this.view.btnComprar.disabled = true;
             this.view.btnComprar.textContent = 'Procesando con Microservicio...';
 
-            let ultimoSaldo = 1000;
+            let ultimoSaldo = this.saldoActual;
             const recibos: string[] = [];
+            const cuponCodigo = this.cuponActivo?.codigo;
 
             // Procesamos cada ítem según su origen (Fábrica vs Chatarra)
             for (const item of this.items) {
                 if (item.producto.es_chatarra) {
                     // API 03: Compra de Chatarra
-                    const res = await ApiService.comprarEnChatarra(item.producto.sku);
+                    const res = await ApiService.comprarEnChatarra(item.producto.sku, 'piloto-nacho', cuponCodigo);
                     recibos.push(`• ${item.producto.nombre_item}: TX ${res.transaccion_id}`);
+                    if (res.saldo !== undefined) ultimoSaldo = res.saldo;
                 } else {
                     // API 02: Compra de Fábrica
-                    const res = await ApiService.comprarEnFabrica(item.producto.sku, item.cantidad);
+                    const res = await ApiService.comprarEnFabrica(item.producto.sku, item.cantidad, 'piloto-nacho', cuponCodigo);
                     recibos.push(`• ${item.producto.nombre_item} (x${item.cantidad}): TX ${res.transaccion_id}`);
                     if (res.saldo !== undefined) ultimoSaldo = res.saldo;
                 }
             }
 
             // Actualizar la billetera visual en el encabezado
-            const balanceElem = document.getElementById('wallet-balance');
-            if (balanceElem) {
-                balanceElem.textContent = `$${ultimoSaldo.toLocaleString()} CR`;
-            }
+            this.actualizarSaldoUI(ultimoSaldo);
 
             await ModalSistema.exito(
                 '¡Compra Exitosa en WAR-BOTS!',
@@ -205,9 +238,14 @@ export class CarritoController {
             this.actualizarTodo();
             this.view.cerrarModal();
 
+            if (this.onCompraExitosa) {
+                await this.onCompraExitosa();
+            }
+
         } catch (error) {
+            await this.sincronizarSaldo();
             await ModalSistema.error(
-                'Error al Procesar Compra',
+                'Compra Denegada',
                 error instanceof Error ? error.message : 'Error desconocido'
             );
         } finally {

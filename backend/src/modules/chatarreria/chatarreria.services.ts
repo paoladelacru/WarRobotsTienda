@@ -3,6 +3,7 @@ import { FiltroCatalogo } from '../../shared/models/producto';
 import { RespuestaCatalogo } from '../catalogo/catalogo.service';
 import { TransaccionCompra } from '../../shared/models/compras';
 import { ProductoRepository } from '../../shared/persistence/data/producto.repository';
+import { CompraService } from '../compras/compras.service';
 import { Types } from 'mongoose'
 
 export interface PiezaEmbargada {
@@ -18,19 +19,35 @@ export interface PiezaEmbargada {
 }
 
 export class ChatarraService {
-    public static async procesarTransaccionChatarra(jugador_id: string, item_chatarra_id: Types.ObjectId): Promise<TransaccionCompra> {
+    public static async procesarTransaccionChatarra(
+        jugador_id: string,
+        item_chatarra_id: Types.ObjectId | string,
+        cupon_codigo?: string
+    ): Promise<TransaccionCompra> {
         const productos = await ProductoRepository.obtenerTodos()
-        const producto = productos.find(p => p._id?.toString() === item_chatarra_id.toString())
+        const idBuscado = item_chatarra_id.toString()
+        const producto = productos.find(
+            p => (p._id && p._id.toString() === idBuscado) || p.sku === idBuscado
+        )
         if (!producto) {
             throw new Error('El producto de chatarra no existe')
         }
-        const costoTotal = producto.precio_final
         if (!producto.es_chatarra) {
             throw new Error('El producto no es chatarra')
         }
         if (producto.stock_disponible <= 0) {
             throw new Error('No hay stock disponible')
         }
+
+        const costoTotal = CompraService.calcularCostoConCupon(producto.precio_final, cupon_codigo)
+        const nuevoSaldo = CompraService.verificarYDescontarSaldo(
+            jugador_id,
+            costoTotal,
+            producto.sku,
+            1,
+            'CHATARRA'
+        )
+
         producto.stock_disponible -= 1
         const index = productos.findIndex(p => p.sku === producto.sku)
         if (index !== -1) {
@@ -44,10 +61,12 @@ export class ChatarraService {
             sku: producto.sku,
             cantidad: 1,
             monto: costoTotal,
-            fecha: new Date().toString(),
+            fecha: new Date().toISOString(),
             origen: 'CHATARRA',
-            estado: 'COMPLETADA'
+            estado: 'COMPLETADA',
+            saldo: nuevoSaldo
         }
+        CompraService.registrarTransaccion(transaccion)
         return transaccion
     }
 

@@ -76,4 +76,26 @@ export class ComprasController {
             });
         }
     };
+
+    /**
+     * GET /api/v1/tienda/saldo/:jugador_id
+     */
+    public obtenerSaldo = async (req: Request, res: Response): Promise<void> => {
+        try {
+            const { jugador_id } = req.params;
+
+            if (!jugador_id) {
+                res.status(400).json({ error: 'El parámetro jugador_id es obligatorio' });
+                return;
+            }
+
+            const idLimpio = String(jugador_id);
+            const saldo = CompraService.obtenerSaldoJugador(idLimpio);
+            res.status(200).json({ jugador_id: idLimpio, saldo });
+        } catch (error) {
+            res.status(500).json({
+                error: error instanceof Error ? error.message : 'Error al consultar el saldo'
+            });
+        }
+    };
 }

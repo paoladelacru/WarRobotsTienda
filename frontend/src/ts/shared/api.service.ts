@@ -80,16 +80,34 @@ export class ApiService {
     }
 
     /**
+     * Consulta el saldo actual simulado del piloto en el backend
+     */
+    public static async obtenerSaldo(jugadorId: string = 'piloto-nacho'): Promise<RespuestaSaldo> {
+        const response = await fetch(`${this.BASE_URL}/saldo/${encodeURIComponent(jugadorId)}`);
+        const data = await response.json();
+        if (!response.ok) {
+            throw new Error(data.error || 'Error al consultar saldo');
+        }
+        return data as RespuestaSaldo;
+    }
+
+    /**
      * API 02: Ejecuta la compra de fábrica en el backend
      */
-    public static async comprarEnFabrica(sku: string, cantidad: number, jugadorId: string = 'piloto-nacho'): Promise<RespuestaCompra> {
+    public static async comprarEnFabrica(
+        sku: string,
+        cantidad: number,
+        jugadorId: string = 'piloto-nacho',
+        cuponCodigo?: string
+    ): Promise<RespuestaCompra> {
         const response = await fetch(`${this.BASE_URL}/comprar-fabrica`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
                 jugador_id: jugadorId,
                 sku: sku,
-                cantidad: cantidad
+                cantidad: cantidad,
+                ...(cuponCodigo ? { cupon_codigo: cuponCodigo } : {})
             })
         });
 
@@ -103,13 +121,18 @@ export class ApiService {
     /**
      * API 03: Ejecuta la compra de chatarra en el backend
      */
-    public static async comprarEnChatarra(itemChatarraId: string, jugadorId: string = 'piloto-nacho'): Promise<RespuestaCompra> {
+    public static async comprarEnChatarra(
+        itemChatarraId: string,
+        jugadorId: string = 'piloto-nacho',
+        cuponCodigo?: string
+    ): Promise<RespuestaCompra> {
         const response = await fetch(`${this.BASE_URL}/comprar-chatarra`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
                 jugador_id: jugadorId,
-                item_chatarra_id: itemChatarraId
+                item_chatarra_id: itemChatarraId,
+                ...(cuponCodigo ? { cupon_codigo: cuponCodigo } : {})
             })
         });
 
@@ -176,6 +199,11 @@ export interface RespuestaCompra {
     estado: string;
     saldo?: number;
     origen?: string;
+}
+
+export interface RespuestaSaldo {
+    jugador_id: string;
+    saldo: number;
 }
 
 export interface RespuestaReabastecerStock {

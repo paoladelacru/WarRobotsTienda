@@ -7,12 +7,14 @@ export interface TransaccionCompra {
     fecha: string;
     origen: 'FABRICA' | 'CHATARRA';
     estado: 'COMPLETADA' | 'RECHAZADA';
+    saldo?: number;
 }
 
 export interface CompraFabricaRequest {
     jugador_id: string;
     sku: string;
     cantidad: number;
+    cupon_codigo?: string;
 }
 
 export interface CompraFabricaResponse {
@@ -24,12 +26,19 @@ export interface CompraFabricaResponse {
 export interface CompraChatarraRequest {
     jugador_id: string;
     item_chatarra_id: string;
+    cupon_codigo?: string;
 }
 
 export interface CompraChatarraResponse {
     transaccion_id: string;
     origen: string;
     estado: string;
+    saldo?: number;
+}
+
+export interface SaldoResponse {
+    jugador_id: string;
+    saldo: number;
 }
 
 export interface ValidarCuponRequest {

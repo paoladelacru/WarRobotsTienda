@@ -44,8 +44,78 @@ export class CompraService {
     }
 
 
-    //pasemos al almacenamiento temporal
+    // Almacén en memoria de transacciones y saldos simulados (hasta integrar M3)
     private static transacciones: TransaccionCompra[] = [];
+    private static readonly SALDO_INICIAL = 1000;
+    private static saldosJugadores: Map<string, number> = new Map();
+
+    /**
+     * Obtiene el saldo actual simulado de un piloto (inicializa en $1.000 CR)
+     */
+    public static obtenerSaldoJugador(jugador_id: string): number {
+        if (!this.saldosJugadores.has(jugador_id)) {
+            this.saldosJugadores.set(jugador_id, this.SALDO_INICIAL);
+        }
+        return this.saldosJugadores.get(jugador_id) ?? this.SALDO_INICIAL;
+    }
+
+    /**
+     * Calcula el monto final aplicando un cupón si fue proporcionado
+     */
+    public static calcularCostoConCupon(costoBruto: number, cuponCodigo?: string): number {
+        if (!cuponCodigo || cuponCodigo.trim() === '') {
+            return costoBruto;
+        }
+        const codigo = cuponCodigo.trim().toUpperCase();
+        const porcentaje = CUPONES_VALIDOS[codigo];
+        if (!porcentaje) {
+            throw new Error(`El cupón '${codigo}' no es válido o ha expirado.`);
+        }
+        const descuento = Math.round((costoBruto * porcentaje) / 100);
+        return Math.max(0, costoBruto - descuento);
+    }
+
+    /**
+     * Verifica que el piloto tenga saldo suficiente y descuenta el monto.
+     * Si el saldo es insuficiente, registra el rechazo y niega la compra antes de tocar inventario.
+     */
+    public static verificarYDescontarSaldo(
+        jugador_id: string,
+        monto: number,
+        sku: string,
+        cantidad: number,
+        origen: 'FABRICA' | 'CHATARRA'
+    ): number {
+        const saldoActual = this.obtenerSaldoJugador(jugador_id);
+
+        if (saldoActual < monto) {
+            this.transacciones.push({
+                transaccion_id: `TX-REJ-${Date.now()}`,
+                jugador_id,
+                sku,
+                cantidad,
+                monto,
+                fecha: new Date().toISOString(),
+                origen,
+                estado: 'RECHAZADA'
+            });
+
+            throw new Error(
+                `Saldo insuficiente para completar la compra. Saldo disponible: $${saldoActual} CR, total requerido: $${monto} CR.`
+            );
+        }
+
+        const nuevoSaldo = saldoActual - monto;
+        this.saldosJugadores.set(jugador_id, nuevoSaldo);
+        return nuevoSaldo;
+    }
+
+    /**
+     * Registra una transacción completada en el historial de M1
+     */
+    public static registrarTransaccion(transaccion: TransaccionCompra): void {
+        this.transacciones.push(transaccion);
+    }
 
 
     @ValidarMonto('cantidad')
@@ -68,8 +138,17 @@ export class CompraService {
         }
 
 
-        const costoTotal = producto.precio_final * datos.cantidad;
+        const costoBruto = producto.precio_final * datos.cantidad;
+        const costoFinal = this.calcularCostoConCupon(costoBruto, datos.cupon_codigo);
 
+        // Validar y descontar saldo ANTES de modificar el inventario
+        const nuevoSaldo = this.verificarYDescontarSaldo(
+            datos.jugador_id,
+            costoFinal,
+            datos.sku,
+            datos.cantidad,
+            'FABRICA'
+        );
 
         producto.stock_disponible -= datos.cantidad;
         const todosLosProductos = await ProductoRepository.obtenerTodos();
@@ -86,21 +165,20 @@ export class CompraService {
             jugador_id: datos.jugador_id,
             sku: datos.sku,
             cantidad: datos.cantidad,
-            monto: costoTotal,
+            monto: costoFinal,
             fecha: new Date().toISOString(),
             origen: 'FABRICA',
-            estado: 'COMPLETADA'
+            estado: 'COMPLETADA',
+            saldo: nuevoSaldo
         };
         this.transacciones.push(nuevaTransaccion);
 
-        const saldoSimulado = 1000 - costoTotal;
-
-        console.log(`[Compra Fábrica] Compra exitosa. Transacción: ${transaccionId}, Monto: $${costoTotal}`);
+        console.log(`[Compra Fábrica] Compra exitosa. Transacción: ${transaccionId}, Monto: $${costoFinal}, Saldo restante: $${nuevoSaldo}`);
 
         return {
             transaccion_id: transaccionId,
             estado: 'COMPLETADA',
-            saldo: saldoSimulado >= 0 ? saldoSimulado : 0
+            saldo: nuevoSaldo
         };
     }
 
@@ -112,7 +190,7 @@ export class CompraService {
         );
 
         if (!producto) {
-            throw new Error(`La pieza de chatarra con ID'${datos.item_chatarra_id}' no fue encontrada.`);
+            throw new Error(`La pieza de chatarra con ID '${datos.item_chatarra_id}' no fue encontrada.`);
         }
 
         if (!producto.es_chatarra) {
@@ -122,6 +200,17 @@ export class CompraService {
         if (producto.stock_disponible <= 0) {
             throw new Error(`La pieza de chatarra con ID '${producto.sku}' ya fue vendida.`);
         }
+
+        const costoFinal = this.calcularCostoConCupon(producto.precio_final, datos.cupon_codigo);
+
+        // Validar y descontar saldo ANTES de modificar el inventario
+        const nuevoSaldo = this.verificarYDescontarSaldo(
+            datos.jugador_id,
+            costoFinal,
+            producto.sku,
+            1,
+            'CHATARRA'
+        );
 
         producto.stock_disponible -= 1;
         const index = todosLosProductos.findIndex(p => p.sku === producto.sku);
@@ -136,18 +225,20 @@ export class CompraService {
             jugador_id: datos.jugador_id,
             sku: producto.sku,
             cantidad: 1,
-            monto: producto.precio_final,
+            monto: costoFinal,
             fecha: new Date().toISOString(),
             origen: 'CHATARRA',
-            estado: 'COMPLETADA'
+            estado: 'COMPLETADA',
+            saldo: nuevoSaldo
         };
         this.transacciones.push(nuevaTransaccion);
-        console.log(`[Compra Chatarra] Compra exitosa. Transacción: ${transaccionId}, Pieza: ${producto.sku}`);
+        console.log(`[Compra Chatarra] Compra exitosa. Transacción: ${transaccionId}, Pieza: ${producto.sku}, Saldo restante: $${nuevoSaldo}`);
 
         return {
             transaccion_id: transaccionId,
             origen: 'CHATARRERIA',
-            estado: 'COMPLETADA'
+            estado: 'COMPLETADA',
+            saldo: nuevoSaldo
         };
     }
 

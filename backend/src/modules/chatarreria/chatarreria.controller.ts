@@ -6,12 +6,12 @@ import { Types } from 'mongoose'
 export class ChatarreriaController {
     public async comprarChatarra(req: Request, res: Response): Promise<void> {
         try {
-            const { jugador_id, item_chatarra_id } = req.body
+            const { jugador_id, item_chatarra_id, cupon_codigo } = req.body
             if (!jugador_id || !item_chatarra_id) {
                 res.status(400).json({ error: 'Faltan campos: jugador_id o item_chatarra_id' })
                 return
             }
-            const transaccion = await ChatarraService.procesarTransaccionChatarra(jugador_id, item_chatarra_id)
+            const transaccion = await ChatarraService.procesarTransaccionChatarra(jugador_id, item_chatarra_id, cupon_codigo)
             res.status(200).json(transaccion)
         } catch (error) {
             res.status(400).json({ error: error instanceof Error ? error.message : 'Error al comprar chatarra' })

@@ -26,7 +26,9 @@ class CatalogoApp {
 
     constructor() {
         this.view = new CatalogoView();
-        this.carrito = new CarritoController();
+        this.carrito = new CarritoController(async () => {
+            await this.cargarCatalogo();
+        });
         this.chatarreria = new ChatarreriaController(async (cambiarAChatarra) => {
             if (cambiarAChatarra && !this.filtrosActuales.es_chatarra) {
                 this.cambiarPestana(true);
