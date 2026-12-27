@@ -40,6 +40,11 @@
     padding: 0;
 }
 
+html {
+    overflow-y: scroll;
+    scrollbar-gutter: stable;
+}
+
 body {
     background-color: var(--bg-main);
     color: var(--text-main);
@@ -279,6 +284,7 @@ body {
    6. GRID DEL CATÁLOGO & TARJETAS (BEM: .catalog & .card)
    ========================================================================== */
 .catalog {
+    width: 100%;
     min-width: 0;
 }
 
