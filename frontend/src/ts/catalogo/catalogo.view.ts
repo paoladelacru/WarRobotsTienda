@@ -4,6 +4,7 @@ export class CatalogoView {
     private gridContainer: HTMLElement;
     private countElement: HTMLElement;
     private headingElement: HTMLElement;
+    private firmaRenderActual: string | null = null;
 
     constructor() {
         // Tipado estricto del DOM (Tema 3)
@@ -40,6 +41,7 @@ export class CatalogoView {
      * Renderiza el estado de carga de forma segura (sin innerHTML)
      */
     public mostrarCargando(): void {
+        this.firmaRenderActual = null;
         this.limpiarContenedor(this.gridContainer);
 
         const emptyDiv = document.createElement('div');
@@ -53,12 +55,21 @@ export class CatalogoView {
     }
 
     /**
-     * Renderiza la lista de tarjetas BEM de forma segura (sin innerHTML)
+     * Renderiza la lista de tarjetas BEM de forma segura (sin innerHTML) evitando repintados innecesarios
      */
     public renderizarProductos(productos: ProductoFrontend[], onComprar: (producto: ProductoFrontend) => void): void {
-        this.limpiarContenedor(this.gridContainer);
+        const nuevaFirma = productos
+            .map(p => `${p.sku}:${p.stock_disponible}:${p.precio_final}:${p.durabilidad_actual}`)
+            .join('|');
+
+        // Si el resultado filtrado es exactamente el mismo que ya está en pantalla, no reconstruir el DOM
+        if (this.firmaRenderActual === nuevaFirma) {
+            return;
+        }
+        this.firmaRenderActual = nuevaFirma;
 
         if (productos.length === 0) {
+            this.limpiarContenedor(this.gridContainer);
             const emptyDiv = document.createElement('div');
             emptyDiv.classList.add('catalog__empty');
 
@@ -70,10 +81,14 @@ export class CatalogoView {
             return;
         }
 
+        const fragment = document.createDocumentFragment();
         productos.forEach(producto => {
             const card = this.crearTarjeta(producto, onComprar);
-            this.gridContainer.appendChild(card);
+            fragment.appendChild(card);
         });
+
+        this.limpiarContenedor(this.gridContainer);
+        this.gridContainer.appendChild(fragment);
     }
 
     /**

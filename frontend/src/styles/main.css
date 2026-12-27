@@ -126,6 +126,7 @@ body {
    3. PESTAÑAS (BEM: .tabs - Mobile-First)
    ========================================================================== */
 .tabs {
+    width: 100%;
     max-width: 1300px;
     margin: 1.5rem auto 0;
     padding: 0 1rem;
@@ -171,6 +172,7 @@ body {
    4. LAYOUT PRINCIPAL (Mobile-First: Columna -> Grid en Desktop)
    ========================================================================== */
 .layout {
+    width: 100%;
     max-width: 1300px;
     margin: 1.5rem auto;
     padding: 0 1rem;
@@ -226,6 +228,8 @@ body {
     font-size: 0.9rem;
     color: var(--primary);
     font-weight: 700;
+    min-width: 82px;
+    text-align: right;
 }
 
 .filters__input,
@@ -274,6 +278,10 @@ body {
 /* ==========================================================================
    6. GRID DEL CATÁLOGO & TARJETAS (BEM: .catalog & .card)
    ========================================================================== */
+.catalog {
+    min-width: 0;
+}
+
 .catalog__header {
     margin-bottom: 1.25rem;
 }
@@ -293,6 +301,8 @@ body {
     display: grid;
     grid-template-columns: 1fr;
     gap: 1.5rem;
+    min-height: 220px;
+    align-content: start;
 }
 
 /* Tarjeta individual de Robot / Pieza (BEM: .card) */

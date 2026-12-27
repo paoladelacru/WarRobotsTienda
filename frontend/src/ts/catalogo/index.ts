@@ -23,18 +23,20 @@ class CatalogoApp {
     private rangePrice: HTMLInputElement;
     private displayPrice: HTMLElement;
     private btnReset: HTMLButtonElement;
+    private debounceTimer: number | null = null;
+    private ultimaPeticionId: number = 0;
 
     constructor() {
         this.view = new CatalogoView();
         this.carrito = new CarritoController(async () => {
-            await this.cargarCatalogo();
+            await this.cargarCatalogo(false);
         });
         this.chatarreria = new ChatarreriaController(async (cambiarAChatarra) => {
             if (cambiarAChatarra && !this.filtrosActuales.es_chatarra) {
                 this.cambiarPestana(true);
                 return;
             }
-            await this.cargarCatalogo();
+            await this.cargarCatalogo(false);
         });
 
         // Captura segura de controles
@@ -46,8 +48,19 @@ class CatalogoApp {
         this.displayPrice = document.getElementById('price-display') as HTMLElement;
         this.btnReset = document.getElementById('btn-reset-filters') as HTMLButtonElement;
 
+        this.displayPrice.textContent = `$${Number(this.rangePrice.value)} CR`;
         this.vincularEventos();
-        this.cargarCatalogo();
+        this.cargarCatalogo(true);
+    }
+
+    private programarCargaConDebounce(delayMs: number = 120): void {
+        if (this.debounceTimer !== null) {
+            window.clearTimeout(this.debounceTimer);
+        }
+        this.debounceTimer = window.setTimeout(() => {
+            this.debounceTimer = null;
+            void this.cargarCatalogo(false);
+        }, delayMs);
     }
 
     private vincularEventos(): void {
@@ -61,37 +74,41 @@ class CatalogoApp {
             this.cambiarPestana(true);
         });
 
-        // Búsqueda en vivo por texto
+        // Búsqueda en vivo por texto con debounce para evitar parpadeo
         this.inputSearch.addEventListener('input', () => {
             this.filtrosActuales.busqueda = this.inputSearch.value;
-            this.cargarCatalogo();
+            this.programarCargaConDebounce(150);
         });
 
         // Filtro por tipo/categoría
         this.selectType.addEventListener('change', () => {
             this.filtrosActuales.tipo = this.selectType.value;
-            this.cargarCatalogo();
+            void this.cargarCatalogo(false);
         });
 
-        // Filtro por precio máximo
+        // Filtro por precio máximo con debounce para suavizar el deslizador
         this.rangePrice.addEventListener('input', () => {
             const valor = Number(this.rangePrice.value);
             this.displayPrice.textContent = `$${valor} CR`;
             this.filtrosActuales.precio_max = valor;
-            this.cargarCatalogo();
+            this.programarCargaConDebounce(120);
         });
 
         // Botón restablecer
         this.btnReset.addEventListener('click', () => {
+            if (this.debounceTimer !== null) {
+                window.clearTimeout(this.debounceTimer);
+                this.debounceTimer = null;
+            }
             this.inputSearch.value = '';
             this.selectType.value = '';
             this.rangePrice.value = '1500';
-            this.displayPrice.textContent = '$1.500 CR';
+            this.displayPrice.textContent = '$1500 CR';
 
             this.filtrosActuales.busqueda = '';
             this.filtrosActuales.tipo = '';
             this.filtrosActuales.precio_max = 1500;
-            this.cargarCatalogo();
+            void this.cargarCatalogo(false);
         });
     }
 
@@ -110,16 +127,26 @@ class CatalogoApp {
             this.tabChatarra.setAttribute('aria-selected', 'false');
         }
 
-        this.cargarCatalogo();
+        void this.cargarCatalogo(false);
     }
 
-    private async cargarCatalogo(): Promise<void> {
+    private async cargarCatalogo(mostrarLoader: boolean = false): Promise<void> {
+        const peticionId = ++this.ultimaPeticionId;
+
         try {
-            this.view.mostrarCargando();
+            if (mostrarLoader) {
+                this.view.mostrarCargando();
+            }
             const resultado = await ApiService.obtenerCatalogo(this.filtrosActuales);
+            if (peticionId !== this.ultimaPeticionId) {
+                return;
+            }
             this.view.actualizarTitulo(Boolean(this.filtrosActuales.es_chatarra), resultado.total);
             this.view.renderizarProductos(resultado.items, (producto) => this.manejarCompra(producto));
         } catch (error) {
+            if (peticionId !== this.ultimaPeticionId) {
+                return;
+            }
             console.error('Error cargando catálogo:', error);
             this.view.renderizarProductos([], () => { });
             void ModalSistema.error(
