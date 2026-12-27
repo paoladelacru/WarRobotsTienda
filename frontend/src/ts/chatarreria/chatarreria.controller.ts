@@ -1,4 +1,5 @@
 import { ApiService, PiezaEmbargadaPayload } from '../shared/api.service';
+import { ModalSistema } from '../shared/modal.service';
 import { EventoLogChatarreria } from './chatarreria.model';
 import { ChatarreriaView } from './chatarreria.view';
 
@@ -62,10 +63,9 @@ export class ChatarreriaController {
             const catalogo = await ApiService.obtenerCatalogo({});
             this.view.poblarSelectorProductos(catalogo.items);
         } catch (error) {
-            this.view.mostrarMensajeStock(
-                error instanceof Error ? error.message : 'No se pudo cargar la lista de productos.',
-                false
-            );
+            const msg = error instanceof Error ? error.message : 'No se pudo cargar la lista de productos.';
+            this.view.mostrarMensajeStock(msg, false);
+            await ModalSistema.error('Error al Cargar Inventario', msg);
         }
     }
 
@@ -77,12 +77,16 @@ export class ChatarreriaController {
         const unidadesNuevas = Number(this.view.inputUnidades.value);
 
         if (!sku) {
-            this.view.mostrarMensajeStock('Selecciona un producto válido del inventario.', false);
+            const msg = 'Selecciona un producto válido del inventario.';
+            this.view.mostrarMensajeStock(msg, false);
+            void ModalSistema.advertencia('Dato Requerido', msg);
             return;
         }
 
         if (!Number.isFinite(unidadesNuevas) || unidadesNuevas <= 0) {
-            this.view.mostrarMensajeStock('Ingresa una cantidad de unidades mayor a 0.', false);
+            const msg = 'Ingresa una cantidad de unidades mayor a 0.';
+            this.view.mostrarMensajeStock(msg, false);
+            void ModalSistema.advertencia('Cantidad Inválida', msg);
             return;
         }
 
@@ -106,10 +110,9 @@ export class ChatarreriaController {
             await this.sincronizarProductosSelector();
             await this.onCatalogoActualizado(false);
         } catch (error) {
-            this.view.mostrarMensajeStock(
-                error instanceof Error ? error.message : 'Error al reabastecer stock',
-                false
-            );
+            const msg = error instanceof Error ? error.message : 'Error al reabastecer stock';
+            this.view.mostrarMensajeStock(msg, false);
+            await ModalSistema.error('Error al Reabastecer Stock', msg);
         } finally {
             this.view.btnRestock.disabled = false;
             this.view.btnRestock.textContent = 'Actualizar Inventario';
@@ -131,17 +134,23 @@ export class ChatarreriaController {
         const descripcion = this.view.inputDescripcion.value.trim();
 
         if (!robotId || !nombreItem || !imagenUrl) {
-            this.view.mostrarMensajeEmbargo('Completa robot_id, nombre de pieza e imagen URL.', false);
+            const msg = 'Completa robot_id, nombre de pieza e imagen URL.';
+            this.view.mostrarMensajeEmbargo(msg, false);
+            void ModalSistema.advertencia('Campos Incompletos', msg);
             return;
         }
 
         if (!Number.isFinite(durabilidad) || durabilidad < 0 || durabilidad > 100) {
-            this.view.mostrarMensajeEmbargo('La durabilidad (HP) debe estar entre 0 y 100.', false);
+            const msg = 'La durabilidad (HP) debe estar entre 0 y 100.';
+            this.view.mostrarMensajeEmbargo(msg, false);
+            void ModalSistema.advertencia('Durabilidad Inválida', msg);
             return;
         }
 
         if (!Number.isFinite(precioLista) || precioLista < 1) {
-            this.view.mostrarMensajeEmbargo('El precio de lista debe ser al menos 1 CR.', false);
+            const msg = 'El precio de lista debe ser al menos 1 CR.';
+            this.view.mostrarMensajeEmbargo(msg, false);
+            void ModalSistema.advertencia('Precio Inválido', msg);
             return;
         }
 
@@ -178,10 +187,9 @@ export class ChatarreriaController {
                 await this.onCatalogoActualizado(true);
             }
         } catch (error) {
-            this.view.mostrarMensajeEmbargo(
-                error instanceof Error ? error.message : 'Error al procesar webhook de embargo',
-                false
-            );
+            const msg = error instanceof Error ? error.message : 'Error al procesar webhook de embargo';
+            this.view.mostrarMensajeEmbargo(msg, false);
+            await ModalSistema.error('Error en Webhook de Embargo', msg);
         } finally {
             this.view.btnEmbargo.disabled = false;
             this.view.btnEmbargo.textContent = 'Simular Webhook de Embargo';

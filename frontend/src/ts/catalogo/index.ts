@@ -1,4 +1,5 @@
 import { ApiService, FiltrosFrontend, ProductoFrontend } from '../shared/api.service';
+import { ModalSistema } from '../shared/modal.service';
 import { CatalogoView } from './catalogo.view';
 import { CarritoController } from '../carrito/carrito.controller';
 import { ChatarreriaController } from '../chatarreria/chatarreria.controller';
@@ -119,6 +120,12 @@ class CatalogoApp {
         } catch (error) {
             console.error('Error cargando catálogo:', error);
             this.view.renderizarProductos([], () => { });
+            void ModalSistema.error(
+                'Error al Cargar Catálogo',
+                error instanceof Error
+                    ? `${error.message}. Verifica que el servidor backend (puerto 3000) y MongoDB estén activos.`
+                    : 'No se pudo conectar con el servidor de la tienda.'
+            );
         }
     }
 
